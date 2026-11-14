@@ -6,7 +6,7 @@ on:
       build_number:
         description: "Positive iOS build number"
         required: true
-        default: "2"
+        default: "3"
         type: string
       sign_ipa:
         description: "Sign and export an IPA; false only exports the Xcode project (requires Apple secrets)"
