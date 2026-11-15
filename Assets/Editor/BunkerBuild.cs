@@ -41,9 +41,9 @@ public class BunkerBuild
         // BunkerDev.mobileprovision stays local and is deliberately ignored by Git.
         PlayerSettings.iOS.iOSManualProvisioningProfileID = "b9219d75-35d1-4d2b-bc8c-283599803a29";
         PlayerSettings.SetScriptingDefineSymbolsForGroup(BuildTargetGroup.iOS, string.Empty);
-        Texture2D iOSIcon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Branding/BunkerEvolutionAppIcon.jpg");
+        Texture2D iOSIcon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Branding/DitingAppIcon.jpeg");
         if (iOSIcon != null) PlayerSettings.SetIconsForTargetGroup(BuildTargetGroup.iOS, new[] { iOSIcon });
-        else Debug.LogWarning("Bunker iOS icon source is missing: Assets/Branding/BunkerEvolutionAppIcon.jpg");
+        else Debug.LogWarning("Bunker iOS icon source is missing: Assets/Branding/DitingAppIcon.jpeg");
         PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Brotli;
         PlayerSettings.WebGL.decompressionFallback = true;
         PlayerSettings.WebGL.dataCaching = true;

@@ -182,8 +182,26 @@ public class GameCore : MonoBehaviour
         RefreshBattle();
     }
 
-    // Kept as a serialized UnityEvent target for old scenes; food is not a rewarded-ad reward.
-    public void RewardFood() { }
+    public bool CanRewardFood()
+    {
+        return initialized && inBattle && !paused && platform != null && !platform.IsAdBusy
+            && platform.IsRewardedReady && food < economy.FoodCapacity();
+    }
+
+    public void RewardFood()
+    {
+        if (!CanRewardFood()) return;
+        sound.PlayClick();
+        platform.Reward(GrantRewardedFood);
+    }
+
+    void GrantRewardedFood()
+    {
+        if (!inBattle) return;
+        food = Mathf.Min(economy.FoodCapacity(), food + 15f);
+        RefreshBattle();
+        sound.PlayCoin();
+    }
 
     public void UnitDied(CombatEntity unit)
     {

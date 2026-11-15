@@ -9,6 +9,8 @@ public class BunkerPlatformUI : MonoBehaviour
     Text foodLabel;
     Button rewardedCoins;
     Text rewardedLabel;
+    Button rewardFood;
+    Text rewardFoodLabel;
     static Sprite rewardedVideoIcon;
 
     public void Initialize(GameCore value)
@@ -21,6 +23,11 @@ public class BunkerPlatformUI : MonoBehaviour
             {
                 foodUpgrade = button;
                 foodLabel = button.GetComponentInChildren<Text>(true);
+            }
+            if (button.gameObject.name == "RewardFood")
+            {
+                rewardFood = button;
+                rewardFoodLabel = button.GetComponentInChildren<Text>(true);
             }
             if (IsRemovedPlatformControl(button)) button.gameObject.SetActive(false);
         }
@@ -138,11 +145,11 @@ public class BunkerPlatformUI : MonoBehaviour
     {
         string name = button.gameObject.name;
         if (name == "ad_Button" || name == "RewardButton" || name == "RewardExtension" || name == "RewardWeapon"
-            || name == "RewardFood" || name == "Telegram" || name == "Authorize") return true;
+            || name == "Telegram" || name == "Authorize") return true;
         for (int i = 0; i < button.onClick.GetPersistentEventCount(); i++)
         {
             string method = button.onClick.GetPersistentMethodName(i);
-            if (method == "RewardMenuCoins" || method == "RewardFood" || method == "RewardCells" || method == "RewardWeapon"
+            if (method == "RewardMenuCoins" || method == "RewardCells" || method == "RewardWeapon"
                 || method == "Telegram" || method == "Authorize") return true;
         }
         return false;
@@ -169,6 +176,16 @@ public class BunkerPlatformUI : MonoBehaviour
                 rewardedLabel.text = game.platform != null && game.platform.IsAdBusy
                     ? LocalText.Pick("Реклама...", "Loading...")
                     : "+ " + (game.platform != null ? game.platform.RewardCoins : 30) + LocalText.Pick(" монет", " coins");
+        }
+        if (rewardFood != null)
+        {
+            bool battleVisible = game.initialized && game.inBattle && game.battlePanel != null && game.battlePanel.activeSelf;
+            rewardFood.gameObject.SetActive(battleVisible);
+            rewardFood.interactable = game.CanRewardFood();
+            if (rewardFoodLabel != null)
+                rewardFoodLabel.text = game.platform != null && game.platform.IsAdBusy
+                    ? LocalText.Pick("Реклама...", "Loading...")
+                    : LocalText.Pick("▶ +15 еды", "▶ +15 food");
         }
     }
 }
