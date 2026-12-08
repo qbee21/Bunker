@@ -11607,7 +11607,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &3000000033
 RectTransform:
   m_ObjectHideFlags: 0
@@ -11789,7 +11789,7 @@ MonoBehaviour:
       m_Calls: []
   m_FontData:
     m_Font: {fileID: 12800000, guid: a29fe56cd50bb234788d3790873618df, type: 3}
-    m_FontSize: 20
+    m_FontSize: 18
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
@@ -11800,7 +11800,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: RU / EN
+  m_Text: "\u0420\u0443\u0441\u0441\u043A\u0438\u0439 / English"
 --- !u!1 &3000000041
 GameObject:
   m_ObjectHideFlags: 0

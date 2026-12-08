@@ -10,7 +10,7 @@ public static class BunkerIOSPostBuild
 {
 #if UNITY_IOS
     [PostProcessBuild(1000)]
-    public static void AddPrivacyManifest(BuildTarget target, string pathToBuiltProject)
+    public static void ConfigureIOSExport(BuildTarget target, string pathToBuiltProject)
     {
         if (target != BuildTarget.iOS) return;
 
@@ -25,6 +25,15 @@ public static class BunkerIOSPostBuild
         string fileGuid = project.AddFile("PrivacyInfo.xcprivacy", "PrivacyInfo.xcprivacy", PBXSourceTree.Source);
         project.AddFileToBuild(targetGuid, fileGuid);
         project.WriteToFile(pbxPath);
+
+        string plistPath = Path.Combine(pathToBuiltProject, "Info.plist");
+        PlistDocument plist = new PlistDocument();
+        plist.ReadFromFile(plistPath);
+        plist.root.SetString("CFBundleDevelopmentRegion", "en");
+        PlistElementArray localizations = plist.root.CreateArray("CFBundleLocalizations");
+        localizations.AddString("en");
+        localizations.AddString("ru");
+        plist.WriteToFile(plistPath);
     }
 #endif
 }

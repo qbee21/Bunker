@@ -327,6 +327,7 @@ public class GameCore : MonoBehaviour
         foreach (LocalText text in sceneTexts) text.Refresh();
         economy.ReloadData();
         board.Refresh();
+        platform.RefreshLanguage();
         if (resultPanel.activeSelf) RefreshResult();
         RefreshBattle();
     }

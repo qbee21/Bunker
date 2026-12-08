@@ -2,7 +2,7 @@ using System;
 using System.Collections;
 using System.Diagnostics;
 using UnityEngine;
-#if UNITY_IOS || UNITY_EDITOR
+#if BUNKER_ADS_SDK && (UNITY_IOS || UNITY_EDITOR)
 using YandexMobileAds;
 using YandexMobileAds.Base;
 #endif
@@ -23,7 +23,7 @@ public sealed class AdsService : MonoBehaviour
     Action rewardDone;
     bool rewardGranted;
 
-#if UNITY_IOS || UNITY_EDITOR
+#if BUNKER_ADS_SDK && (UNITY_IOS || UNITY_EDITOR)
     InterstitialAdLoader interstitialLoader;
     RewardedAdLoader rewardedLoader;
     Interstitial interstitial;
@@ -47,7 +47,7 @@ public sealed class AdsService : MonoBehaviour
     {
         get
         {
-#if UNITY_IOS || UNITY_EDITOR
+#if BUNKER_ADS_SDK && (UNITY_IOS || UNITY_EDITOR)
             return initialized && !presenting && rewardedAd != null;
 #else
             return false;
@@ -65,11 +65,12 @@ public sealed class AdsService : MonoBehaviour
 
     public void Initialize()
     {
+        if (!BunkerVariant.WithAds) return;
         if (initialized) return;
         config = Resources.Load<AdsConfiguration>("AdsConfiguration");
         if (config == null) { DevelopmentLog("configuration missing"); return; }
         initialized = true;
-#if UNITY_IOS || UNITY_EDITOR
+#if BUNKER_ADS_SDK && (UNITY_IOS || UNITY_EDITOR)
         interstitialLoader = new InterstitialAdLoader();
         rewardedLoader = new RewardedAdLoader();
         LoadInterstitial();
@@ -80,7 +81,7 @@ public sealed class AdsService : MonoBehaviour
     public void ShowInterstitial(Action completed)
     {
         Initialize();
-#if UNITY_IOS || UNITY_EDITOR
+#if BUNKER_ADS_SDK && (UNITY_IOS || UNITY_EDITOR)
         if (presenting || interstitial == null) { Complete(completed); LoadInterstitial(); return; }
         presenting = true;
         interstitialDone = completed;
@@ -104,7 +105,7 @@ public sealed class AdsService : MonoBehaviour
     public void ShowRewarded(Action onRewarded, Action completed)
     {
         Initialize();
-#if UNITY_IOS || UNITY_EDITOR
+#if BUNKER_ADS_SDK && (UNITY_IOS || UNITY_EDITOR)
         if (presenting || rewardedAd == null) { Complete(completed); LoadRewarded(); return; }
         presenting = true;
         rewardAction = onRewarded;
@@ -128,7 +129,7 @@ public sealed class AdsService : MonoBehaviour
 #endif
     }
 
-#if UNITY_IOS || UNITY_EDITOR
+#if BUNKER_ADS_SDK && (UNITY_IOS || UNITY_EDITOR)
     void LoadInterstitial()
     {
         if (!initialized || presenting || interstitialLoading || interstitial != null) return;

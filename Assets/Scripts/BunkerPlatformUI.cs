@@ -31,7 +31,7 @@ public class BunkerPlatformUI : MonoBehaviour
             }
             if (IsRemovedPlatformControl(button)) button.gameObject.SetActive(false);
         }
-        CreateRewardedButton();
+        if (BunkerVariant.WithAds) CreateRewardedButton();
         Refresh();
     }
 
@@ -179,7 +179,8 @@ public class BunkerPlatformUI : MonoBehaviour
         }
         if (rewardFood != null)
         {
-            bool battleVisible = game.initialized && game.inBattle && game.battlePanel != null && game.battlePanel.activeSelf;
+            bool battleVisible = BunkerVariant.WithAds && game.initialized && game.inBattle
+                && game.battlePanel != null && game.battlePanel.activeSelf;
             rewardFood.gameObject.SetActive(battleVisible);
             rewardFood.interactable = game.CanRewardFood();
             if (rewardFoodLabel != null)

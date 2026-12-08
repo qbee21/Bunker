@@ -6,11 +6,12 @@ platform :ios do
     setup_ci
 
     project_path = ENV.fetch("IOS_XCODE_PROJECT")
-    workspace_path = ENV.fetch("IOS_XCODE_WORKSPACE")
+    workspace_path = ENV["IOS_XCODE_WORKSPACE"]
     export_path = ENV.fetch("IOS_EXPORT_PATH")
     team_id = ENV.fetch("APPLE_TEAM_ID")
-    bundle_id = ENV.fetch("IOS_BUNDLE_ID", "com.starodymov.bunker")
+    bundle_id = ENV.fetch("IOS_BUNDLE_ID")
     profile_name = ENV.fetch("IOS_PROFILE_NAME")
+    artifact_basename = ENV.fetch("IOS_ARTIFACT_BASENAME")
 
     update_code_signing_settings(
       use_automatic_signing: false,
@@ -21,8 +22,14 @@ platform :ios do
       profile_name: profile_name
     )
 
+    source = if workspace_path && File.exist?(workspace_path)
+      { workspace: workspace_path }
+    else
+      { project: project_path }
+    end
+
     build_app(
-      workspace: workspace_path,
+      **source,
       scheme: "Unity-iPhone",
       configuration: "Release",
       clean: true,
@@ -33,9 +40,9 @@ platform :ios do
         signingStyle: "manual",
         signingCertificate: "Apple Distribution"
       },
-      archive_path: File.join(export_path, "BunkerEvolution.xcarchive"),
+      archive_path: File.join(export_path, "#{artifact_basename}.xcarchive"),
       output_directory: export_path,
-      output_name: "BunkerEvolution.ipa"
+      output_name: "#{artifact_basename}.ipa"
     )
   end
 end

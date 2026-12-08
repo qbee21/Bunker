@@ -32,6 +32,11 @@ public class PlatformBridge : MonoBehaviour
     public void OpenLeaderboard()
     {
         if (leaderboardPanel != null) leaderboardPanel.SetActive(true);
+        RefreshLanguage();
+    }
+
+    public void RefreshLanguage()
+    {
         if (leaderboardView != null && GameCore.instance != null)
             leaderboardView.text = LocalText.Pick("Локальный рекорд: ", "Local best: ")
                 + GameCore.instance.economy.data.completedWave;

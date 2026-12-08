@@ -1,41 +1,110 @@
-# iOS signing inputs for GitHub Actions
+# iOS dual-build release notes
 
-The default manual run (`sign_ipa: false`) exports the Unity Xcode project and
-builds it for the iOS Simulator without Apple credentials. This validates the
-iOS export, but cannot create an installable IPA.
+The manual `iOS dual IPA` workflow exports and validates two independent Unity
+variants. It never uploads anything to TestFlight or App Store Connect.
 
-Set `sign_ipa: true` only after the signing secrets below have been configured.
+| Variant | Unity entry point | Bundle ID | Version | Ads | Icon |
+| --- | --- | --- | --- | --- | --- |
+| Ads | `BunkerBuild.BuildIOSAdsForCI` | `com.starodymov.bunker` | `1.0.1` | Yandex Mobile Ads enabled | `BunkerEvolutionAdsAppIcon.png` |
+| No ads | `BunkerBuild.BuildIOSNoAdsForCI` | `com.bunkerNoads.starodymov` | `1.0` | Yandex package and compile symbol removed | `BunkerEvolutionNoAdsAppIcon.png` |
 
-Do not place certificates, profiles, passwords, API keys, or tokens in this repository.
+The customer screenshots confirm the last App Store Connect submissions as Ads
+`1.0.1 (4)` and No Ads `1.0 (1)`. The next builds are therefore Ads 5 and No Ads
+2, while each app keeps its existing marketing version.
 
-The manual `iOS IPA` workflow expects these GitHub Actions repository secrets:
+## Required GitHub secrets
+
+Do not commit certificates, profiles, passwords, API keys, or tokens.
 
 | Secret | Value |
 | --- | --- |
-| `UNITY_LICENSE` | Activated Unity `.ulf` license content for the CI build account. |
-| `UNITY_EMAIL` and `UNITY_PASSWORD` | Unity account used for a Personal license; store both only as GitHub Secrets. |
-| `UNITY_SERIAL` | Unity Pro serial, only when using Pro instead of Personal. |
+| `UNITY_LICENSE` | Activated Unity `.ulf` license content for the CI account. |
+| `UNITY_EMAIL` and `UNITY_PASSWORD` | Unity Personal account, if that licensing mode is used. |
+| `UNITY_SERIAL` | Unity Pro serial, only if Pro licensing is used. |
 | `APPLE_TEAM_ID` | Apple Developer Team ID. |
-| `IOS_DISTRIBUTION_P12_BASE64` | Base64 of the Apple Distribution `.p12`. |
-| `IOS_DISTRIBUTION_P12_PASSWORD` | Password for that `.p12`. |
-| `IOS_APPSTORE_PROFILE_BASE64` | Base64 of `DistrBunkerNoads.mobileprovision`, the App Store provisioning profile for `com.bunkerNoads.starodymov`. |
-| `KEYCHAIN_PASSWORD` | Newly generated disposable password used only for the temporary CI keychain. |
+| `IOS_DISTRIBUTION_P12_BASE64` | Base64-encoded Apple Distribution `.p12`. |
+| `IOS_DISTRIBUTION_P12_PASSWORD` | Password for the `.p12`. |
+| `IOS_ADS_APPSTORE_PROFILE_BASE64` | App Store profile for `com.starodymov.bunker`; the legacy `IOS_APPSTORE_PROFILE_BASE64` is accepted as a fallback. |
+| `IOS_NOADS_APPSTORE_PROFILE_BASE64` | App Store profile for `com.bunkerNoads.starodymov`. |
+| `KEYCHAIN_PASSWORD` | Disposable password for the temporary CI keychain. |
 
-Prepare Base64 values locally without printing their contents, then paste the result directly into the GitHub secret UI. Use a short-lived local file or clipboard and remove it afterward. Do not add the generated strings to workflow logs.
+Profiles are decoded only in the signing job. The workflow verifies each
+profile's application identifier against its variant before archiving. The
+repository currently has only the legacy profile secret; add the No Ads profile
+under `IOS_NOADS_APPSTORE_PROFILE_BASE64` before requesting signed output.
 
-The workflow intentionally does not upload to TestFlight or App Store Connect. A default run retains the unsigned Xcode project; a signed run additionally retains an `.xcarchive` and signed `.ipa`.
+## Run on GitHub Actions
 
-The signing and validation jobs run on the `macos-26` GitHub-hosted image and verify
-Xcode 26 or newer. This is required by App Store Connect for iOS submissions using
-the iOS 26 SDK. An IPA previously built with Xcode 15 / iOS 18.5 SDK cannot be
-repaired after the fact; start a new workflow run to produce a compliant IPA.
+After committing and pushing the reviewed changes, run an unsigned validation
+first:
 
-The workflow reads the provisioning-profile display name from the installed profile; do not create a separate secret for it.
+```bash
+gh workflow run ios-ipa.yml \
+  -f ads_build_number=5 \
+  -f noads_build_number=2 \
+  -f sign_ipa=false
+```
 
-For local Unity iOS exports, install `DevBunkerNoads.mobileprovision`. It is selected
-in Project Settings by UUID. The distribution profile remains a GitHub Actions secret
-and must not be committed.
+When both unsigned Xcode device builds pass and both distribution profiles
+are present, repeat with `sign_ipa=true`. Expected signed outputs are:
 
-The Unity export step is allowed to report the known game-ci cleanup exit code
-after a successful export. The following file checks are mandatory, so a missing
-or incomplete Xcode project still fails the workflow before signing starts.
+- `BunkerEvolution-Ads.ipa` and `BunkerEvolution-Ads.xcarchive`
+- `BunkerEvolution-NoAds.ipa` and `BunkerEvolution-NoAds.xcarchive`
+
+The workflow uses macOS 26 and verifies Xcode 26 or newer. It uploads the two
+variants under distinct artifact names so they cannot be confused.
+
+## Local Mac export
+
+Use a clean checkout because the No Ads export temporarily removes the Yandex
+package from `Packages/manifest.json` and its dependency closure from
+`Packages/packages-lock.json`. The workflow contains the canonical commands.
+
+Ads Unity export:
+
+```bash
+/Applications/Unity/Hub/Editor/6000.0.78f1/Unity.app/Contents/MacOS/Unity \
+  -batchmode -quit -projectPath "$PWD" \
+  -buildTarget iOS \
+  -extraScriptingDefines=BUNKER_ADS_SDK \
+  -executeMethod BunkerBuild.BuildIOSAdsForCI \
+  -bunkerBuildNumber 5 \
+  -logFile Builds/iOS-ads-unity.log
+```
+
+No Ads Unity export, in a separate clean checkout:
+
+```bash
+jq 'del(.dependencies["com.yandex.mobileads"])' Packages/manifest.json > Packages/manifest.tmp
+mv Packages/manifest.tmp Packages/manifest.json
+jq 'del(.dependencies["com.yandex.mobileads"], .dependencies["com.google.external-dependency-manager"], .dependencies["com.yandex.mobileads.appmetrica.adrevenue.adapter"])' Packages/packages-lock.json > Packages/packages-lock.tmp
+mv Packages/packages-lock.tmp Packages/packages-lock.json
+/Applications/Unity/Hub/Editor/6000.0.78f1/Unity.app/Contents/MacOS/Unity \
+  -batchmode -quit -projectPath "$PWD" \
+  -buildTarget iOS \
+  -executeMethod BunkerBuild.BuildIOSNoAdsForCI \
+  -bunkerBuildNumber 2 \
+  -logFile Builds/iOS-noads-unity.log
+```
+
+The validated Xcode exports are `Builds/iOS-ads` and `Builds/iOS-noads`.
+Install the matching App Store profile, set `IOS_XCODE_PROJECT`, optional
+`IOS_XCODE_WORKSPACE`, `IOS_EXPORT_PATH`, `IOS_BUNDLE_ID`, `IOS_PROFILE_NAME`,
+`IOS_ARTIFACT_BASENAME`, and `APPLE_TEAM_ID`, then run:
+
+```bash
+bundle exec fastlane ios build_ipa
+```
+
+For Ads, run `pod install --project-directory=Builds/iOS-ads` first and point
+`IOS_XCODE_WORKSPACE` at the generated workspace. For No Ads, leave that variable
+unset and archive the generated Xcode project directly.
+
+## What the build validates
+
+Unity fails the export if the language switch or an English translation is
+missing, if visible scene text contains unapproved Russian text, or if weapon
+names are incomplete. After export it verifies Bundle ID, version, build number,
+the exact selected icon, and Yandex framework presence (Ads) or absence (No Ads).
+The macOS jobs additionally compile unsigned device targets; signing jobs verify the
+embedded provisioning profile and final IPA signature.
