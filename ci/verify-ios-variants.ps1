@@ -56,6 +56,8 @@ Require ($englishWeaponEntries.Count -ge 20) "Expected at least 20 English weapo
 
 Require ($adsService -match '#if BUNKER_ADS_SDK && \(UNITY_IOS \|\| UNITY_EDITOR\)') 'AdsService is not compile-guarded for the ads build.'
 Require ($platformUi -match 'BunkerVariant\.WithAds') 'Ad UI is not gated by the build variant.'
+Require ($buildScript -match 'HasExtraScriptingDefine\("BUNKER_ADS_SDK"\)') 'The ads build does not verify its command-line scripting define.'
+Require ($buildScript -match '"AlliedUnitLimitNotice"') 'The runtime-updated allied limit notice is missing from the localization audit.'
 Require ($manifest -match '"com\.yandex\.mobileads"') 'The ads dependency is missing from the ads source manifest.'
 
 foreach ($expected in @(

@@ -108,12 +108,13 @@ public static class BunkerBuild
     {
         Configure();
         bool withAds = variant == IOSVariant.Ads;
-        if (BunkerVariant.WithAds != withAds)
+        bool commandLineWithAds = HasExtraScriptingDefine("BUNKER_ADS_SDK");
+        if (commandLineWithAds != withAds)
         {
             string requirement = withAds
-                ? "Launch Unity with -extraScriptingDefines=BUNKER_ADS_SDK for the ads build."
+                ? "Launch Unity with -extraScriptingDefines BUNKER_ADS_SDK for the ads build."
                 : "Launch Unity without BUNKER_ADS_SDK for the no-ads build.";
-            throw new InvalidOperationException("Wrong compiled iOS variant. " + requirement);
+            throw new InvalidOperationException("Wrong requested iOS variant. " + requirement);
         }
         if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.iOS, BuildTarget.iOS))
             throw new InvalidOperationException("iOS Build Support is not installed in this Unity editor.");
@@ -180,6 +181,24 @@ public static class BunkerBuild
         return null;
     }
 
+    static bool HasExtraScriptingDefine(string expected)
+    {
+        string[] args = Environment.GetCommandLineArgs();
+        const string key = "-extraScriptingDefines";
+        for (int i = 0; i < args.Length; i++)
+        {
+            string value = null;
+            if (string.Equals(args[i], key, StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                value = args[i + 1];
+            else if (args[i].StartsWith(key + "=", StringComparison.OrdinalIgnoreCase))
+                value = args[i].Substring(key.Length + 1);
+            if (string.IsNullOrEmpty(value)) continue;
+            if (value.Split(new[] { ';', ',' }, StringSplitOptions.RemoveEmptyEntries)
+                .Any(symbol => string.Equals(symbol.Trim(), expected, StringComparison.Ordinal))) return true;
+        }
+        return false;
+    }
+
     static void PrepareBuildDirectory(string relativePath)
     {
         string buildsRoot = Path.GetFullPath("Builds") + Path.DirectorySeparatorChar;
@@ -232,7 +251,7 @@ public static class BunkerBuild
         {
             "Coins", "Wave", "Record", "Upgrade0Label", "Upgrade1Label", "Upgrade2Label", "Upgrade3Label",
             "Upgrade4Label", "Upgrade5Label", "Upgrade6Label", "Upgrade7Label", "DailyLabel", "ExtendLabel",
-            "Food", "Enemies", "RewardFoodLabel", "LanguageLabel"
+            "Food", "Enemies", "RewardFoodLabel", "LanguageLabel", "AlliedUnitLimitNotice"
         };
         string[] runtimeControls = { "Food" };
         string[] retiredControls = { "RewardButton", "RewardExtension", "RewardWeapon", "Telegram", "Authorize", "ad_Button" };
