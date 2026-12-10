@@ -160,6 +160,21 @@ public static class BunkerBuild
         PlayerSettings.iOS.appleEnableAutomaticSigning = false;
         PlayerSettings.iOS.iOSManualProvisioningProfileID = profileUuid;
         PlayerSettings.SetIconsForTargetGroup(BuildTargetGroup.iOS, new[] { icon });
+        SetIOSPlatformIcons(icon);
+    }
+
+    static void SetIOSPlatformIcons(Texture2D icon)
+    {
+        PlatformIconKind[] kinds = PlayerSettings.GetSupportedIconKindsForPlatform(BuildTargetGroup.iOS);
+        if (kinds == null || kinds.Length == 0)
+            throw new InvalidOperationException("Unity did not report any iOS App Icon kinds.");
+        foreach (PlatformIconKind kind in kinds)
+        {
+            PlatformIcon[] slots = PlayerSettings.GetPlatformIcons(BuildTargetGroup.iOS, kind);
+            if (slots == null || slots.Length == 0) continue;
+            foreach (PlatformIcon slot in slots) slot.SetTexture(icon);
+            PlayerSettings.SetPlatformIcons(BuildTargetGroup.iOS, kind, slots);
+        }
     }
 
     static int ReadBuildNumber(IOSVariant variant)
@@ -421,6 +436,7 @@ public static class BunkerBuild
         string profileId;
         bool automaticSigning;
         Texture2D[] icons;
+        IOSPlatformIconSnapshot[] platformIcons;
 
         public static IOSSettingsSnapshot Capture()
         {
@@ -431,7 +447,8 @@ public static class BunkerBuild
                 buildNumber = PlayerSettings.iOS.buildNumber,
                 profileId = PlayerSettings.iOS.iOSManualProvisioningProfileID,
                 automaticSigning = PlayerSettings.iOS.appleEnableAutomaticSigning,
-                icons = PlayerSettings.GetIconsForTargetGroup(BuildTargetGroup.iOS)
+                icons = PlayerSettings.GetIconsForTargetGroup(BuildTargetGroup.iOS),
+                platformIcons = IOSPlatformIconSnapshot.Capture()
             };
         }
 
@@ -443,6 +460,37 @@ public static class BunkerBuild
             PlayerSettings.iOS.iOSManualProvisioningProfileID = profileId;
             PlayerSettings.iOS.appleEnableAutomaticSigning = automaticSigning;
             PlayerSettings.SetIconsForTargetGroup(BuildTargetGroup.iOS, icons);
+            IOSPlatformIconSnapshot.Restore(platformIcons);
+        }
+    }
+
+    sealed class IOSPlatformIconSnapshot
+    {
+        public PlatformIconKind kind;
+        public Texture2D[][] textures;
+
+        public static IOSPlatformIconSnapshot[] Capture()
+        {
+            PlatformIconKind[] kinds = PlayerSettings.GetSupportedIconKindsForPlatform(BuildTargetGroup.iOS);
+            if (kinds == null) return new IOSPlatformIconSnapshot[0];
+            return kinds.Select(value => new IOSPlatformIconSnapshot
+            {
+                kind = value,
+                textures = PlayerSettings.GetPlatformIcons(BuildTargetGroup.iOS, value)
+                    .Select(slot => slot.GetTextures()).ToArray()
+            }).ToArray();
+        }
+
+        public static void Restore(IOSPlatformIconSnapshot[] snapshots)
+        {
+            if (snapshots == null) return;
+            foreach (IOSPlatformIconSnapshot snapshot in snapshots)
+            {
+                PlatformIcon[] slots = PlayerSettings.GetPlatformIcons(BuildTargetGroup.iOS, snapshot.kind);
+                if (slots.Length != snapshot.textures.Length) continue;
+                for (int i = 0; i < slots.Length; i++) slots[i].SetTextures(snapshot.textures[i]);
+                PlayerSettings.SetPlatformIcons(BuildTargetGroup.iOS, snapshot.kind, slots);
+            }
         }
     }
 }

@@ -58,6 +58,8 @@ Require ($adsService -match '#if BUNKER_ADS_SDK && \(UNITY_IOS \|\| UNITY_EDITOR
 Require ($platformUi -match 'BunkerVariant\.WithAds') 'Ad UI is not gated by the build variant.'
 Require ($buildScript -match 'HasExtraScriptingDefine\("BUNKER_ADS_SDK"\)') 'The ads build does not verify its command-line scripting define.'
 Require ($buildScript -match '"AlliedUnitLimitNotice"') 'The runtime-updated allied limit notice is missing from the localization audit.'
+Require ($buildScript -match 'SetIOSPlatformIcons\(icon\)') 'The iOS build does not populate Unity platform App Icon slots.'
+Require ($buildScript -match 'PlayerSettings\.SetPlatformIcons') 'The iOS build still relies only on the legacy icon API.'
 Require ($manifest -match '"com\.yandex\.mobileads"') 'The ads dependency is missing from the ads source manifest.'
 
 foreach ($expected in @(
