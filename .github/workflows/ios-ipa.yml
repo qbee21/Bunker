@@ -125,9 +125,9 @@ jobs:
           grep -qx "marketing_version=$IOS_MARKETING_VERSION" "$IOS_XCODE_DIR/BunkerBuildVariant.txt"
           grep -qx "build_number=$IOS_BUILD_NUMBER" "$IOS_XCODE_DIR/BunkerBuildVariant.txt"
           if [ "${{ matrix.variant }}" = ads ]; then
-            find "$IOS_XCODE_DIR" -type f \( -iname '*YMAUnity*' -o -iname '*YandexMobileAds*' \) | grep -q .
+            test -n "$(find "$IOS_XCODE_DIR" -type f \( -iname '*YMAUnity*' -o -iname '*YandexMobileAds*' \) -print -quit)"
           else
-            ! find "$IOS_XCODE_DIR" -type f \( -iname '*YMAUnity*' -o -iname '*YandexMobileAds*' \) | grep -q .
+            test -z "$(find "$IOS_XCODE_DIR" -type f \( -iname '*YMAUnity*' -o -iname '*YandexMobileAds*' \) -print -quit)"
           fi
 
       - name: Upload Xcode project
@@ -192,7 +192,7 @@ jobs:
         shell: bash
         run: |
           xcodebuild -project "$IOS_XCODE_DIR/Unity-iPhone.xcodeproj" -scheme Unity-iPhone -configuration Debug -sdk iphoneos -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
-          ! find "$IOS_XCODE_DIR" -type f \( -iname '*YMAUnity*' -o -iname '*YandexMobileAds*' \) | grep -q .
+          test -z "$(find "$IOS_XCODE_DIR" -type f \( -iname '*YMAUnity*' -o -iname '*YandexMobileAds*' \) -print -quit)"
 
   sign_ipa:
     name: Sign ${{ matrix.variant }} IPA
