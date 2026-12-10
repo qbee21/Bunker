@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -159,8 +160,19 @@ public static class BunkerBuild
         PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.iOS, bundleId);
         PlayerSettings.iOS.appleEnableAutomaticSigning = false;
         PlayerSettings.iOS.iOSManualProvisioningProfileID = profileUuid;
+        RemoveWebPlatformDefineFromIOS();
         PlayerSettings.SetIconsForTargetGroup(BuildTargetGroup.iOS, new[] { icon });
         SetIOSPlatformIcons(icon);
+    }
+
+    static void RemoveWebPlatformDefineFromIOS()
+    {
+        NamedBuildTarget ios = NamedBuildTarget.FromBuildTargetGroup(BuildTargetGroup.iOS);
+        string[] defines = PlayerSettings.GetScriptingDefineSymbols(ios)
+            .Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
+        string filtered = string.Join(";", defines.Where(value =>
+            !string.Equals(value.Trim(), "YandexGamesPlatform_yg", StringComparison.Ordinal)));
+        PlayerSettings.SetScriptingDefineSymbols(ios, filtered);
     }
 
     static void SetIOSPlatformIcons(Texture2D icon)
@@ -437,6 +449,7 @@ public static class BunkerBuild
         bool automaticSigning;
         Texture2D[] icons;
         IOSPlatformIconSnapshot[] platformIcons;
+        string scriptingDefines;
 
         public static IOSSettingsSnapshot Capture()
         {
@@ -448,7 +461,9 @@ public static class BunkerBuild
                 profileId = PlayerSettings.iOS.iOSManualProvisioningProfileID,
                 automaticSigning = PlayerSettings.iOS.appleEnableAutomaticSigning,
                 icons = PlayerSettings.GetIconsForTargetGroup(BuildTargetGroup.iOS),
-                platformIcons = IOSPlatformIconSnapshot.Capture()
+                platformIcons = IOSPlatformIconSnapshot.Capture(),
+                scriptingDefines = PlayerSettings.GetScriptingDefineSymbols(
+                    NamedBuildTarget.FromBuildTargetGroup(BuildTargetGroup.iOS))
             };
         }
 
@@ -461,6 +476,8 @@ public static class BunkerBuild
             PlayerSettings.iOS.appleEnableAutomaticSigning = automaticSigning;
             PlayerSettings.SetIconsForTargetGroup(BuildTargetGroup.iOS, icons);
             IOSPlatformIconSnapshot.Restore(platformIcons);
+            PlayerSettings.SetScriptingDefineSymbols(
+                NamedBuildTarget.FromBuildTargetGroup(BuildTargetGroup.iOS), scriptingDefines);
         }
     }
 

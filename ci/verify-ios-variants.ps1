@@ -60,6 +60,8 @@ Require ($buildScript -match 'HasExtraScriptingDefine\("BUNKER_ADS_SDK"\)') 'The
 Require ($buildScript -match '"AlliedUnitLimitNotice"') 'The runtime-updated allied limit notice is missing from the localization audit.'
 Require ($buildScript -match 'SetIOSPlatformIcons\(icon\)') 'The iOS build does not populate Unity platform App Icon slots.'
 Require ($buildScript -match 'PlayerSettings\.SetPlatformIcons') 'The iOS build still relies only on the legacy icon API.'
+Require ($buildScript -match 'RemoveWebPlatformDefineFromIOS\(\)') 'The iOS build does not disable the Yandex Games WebGL platform.'
+Require ($buildScript -match 'YandexGamesPlatform_yg') 'The iOS WebGL-platform exclusion is missing its source define.'
 Require ($manifest -match '"com\.yandex\.mobileads"') 'The ads dependency is missing from the ads source manifest.'
 
 foreach ($expected in @(
